@@ -24,12 +24,14 @@ Open http://localhost:5173. The port is fixed, so free it first if it is in use.
 
 ## Good to know
 
-- In development, the browser calls `/api` on the Vite server, which proxies requests to
-  `VITE_BACKEND_URL` (default `http://localhost:8080`). In production, API requests go directly
-  to `VITE_BACKEND_URL`.
-- On Vercel, add `VITE_BACKEND_URL` under the project's Environment Variables and redeploy. Since
-  production requests go directly from the browser to the backend, that backend must allow your
-  Vercel domain through CORS. This frontend change does not modify backend CORS settings.
+- In development and production, API requests go directly from the browser to `VITE_BACKEND_URL`;
+  Vite does not proxy them. Use an absolute `http://` or `https://` URL. For local development,
+  the example points to `http://localhost:8080`.
+- `VITE_BACKEND_URL` is embedded when the frontend starts/builds. Set it in `.env` locally or in
+  your hosting provider's Environment Variables, then restart/rebuild and redeploy after changes.
+  A `localhost` value refers to the machine running the browser, so use it only when the backend
+  is reachable there. The backend must allow the frontend's origin through CORS in both
+  development and production.
 - The backend returns neither the file name nor the PDF. The browser keeps the name in
   `localStorage` and the file in IndexedDB, so the PDF preview only works in the browser where
   you uploaded it. Chat works everywhere.
