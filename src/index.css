@@ -1,0 +1,365 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+
+  --color-page: #ffffff;
+  --color-surface: #ffffff;
+  --color-wash: #f4f7fd;
+  --color-ink: #10192e;
+  --color-muted: #55607a;
+  --color-line: #e1e7f2;
+  --color-accent: #1f3fbf;
+  --color-danger: #b3261e;
+
+  /* Means "this came from your PDF": citations, page labels, open source. */
+  --color-highlighter: #ffe45c;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Soft colour behind the white page. Without it, glass has nothing to blur. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--color-page);
+    pointer-events: none;
+  }
+
+  .backdrop span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+  }
+
+  .backdrop span:nth-child(1) {
+    top: -18rem;
+    left: -10rem;
+    width: 46rem;
+    height: 36rem;
+    background: #d3e0ff;
+  }
+
+  .backdrop span:nth-child(2) {
+    top: 8rem;
+    right: -16rem;
+    width: 40rem;
+    height: 34rem;
+    background: #fff1b0;
+    opacity: 0.4;
+  }
+
+  .backdrop span:nth-child(3) {
+    bottom: -20rem;
+    left: 25%;
+    width: 48rem;
+    height: 32rem;
+    background: #d6f1f6;
+  }
+
+  @media (width < 48rem) {
+    .backdrop span {
+      scale: 0.5;
+      opacity: 0.6;
+    }
+
+    .backdrop span:nth-child(2) {
+      opacity: 0.25;
+    }
+  }
+
+  .glass {
+    border: 1px solid rgb(255 255 255 / 0.9);
+    background: rgb(255 255 255 / 0.62);
+    box-shadow:
+      0 0 0 1px rgb(16 25 46 / 0.05),
+      0 1px 2px rgb(16 25 46 / 0.05),
+      0 18px 40px -20px rgb(31 63 191 / 0.28);
+    backdrop-filter: blur(22px) saturate(1.5);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--color-surface);
+      backdrop-filter: none;
+    }
+  }
+
+  /* A highlighter stroke that runs along whole sentences, drawn once on load. */
+  .marker {
+    padding: 0.05em 0.15em;
+    border-radius: 0.2em 0.5em 0.25em 0.45em;
+    background: linear-gradient(var(--color-highlighter) 0 0) no-repeat 0 0 / 100% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    animation: draw-marker 0.9s 0.35s ease-out backwards;
+  }
+
+  /* The one decorative detail of the app: a highlighter stroke behind the text. */
+  .highlight {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    padding: 0.1875rem 0.5rem;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .highlight::before {
+    content: '';
+    position: absolute;
+    inset: 0.125rem 0;
+    z-index: -1;
+    border-radius: 0.2em 0.7em 0.3em 0.6em;
+    background: var(--color-highlighter);
+    transform: skewX(-7deg) rotate(-0.7deg);
+  }
+
+  button.highlight:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .highlight[aria-current='true']::before {
+    outline: 2px solid var(--color-ink);
+  }
+
+  .page-stack {
+    position: relative;
+    display: block;
+    width: 6.5rem;
+    height: 8rem;
+  }
+
+  .page {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    background: var(--color-surface);
+    padding: 1.1rem 0.9rem;
+    box-shadow: 0 10px 24px -14px rgb(31 63 191 / 0.45);
+    transition: transform 0.25s ease-out;
+  }
+
+  .page:nth-child(1) {
+    transform: rotate(-9deg) translate(-0.6rem, 0.2rem);
+  }
+
+  .page:nth-child(2) {
+    transform: rotate(7deg) translate(0.6rem, 0.1rem);
+  }
+
+  .group:hover .page:nth-child(1),
+  .is-lifted .page:nth-child(1) {
+    transform: rotate(-15deg) translate(-1.3rem, 0.3rem);
+  }
+
+  .group:hover .page:nth-child(2),
+  .is-lifted .page:nth-child(2) {
+    transform: rotate(13deg) translate(1.3rem, 0.2rem);
+  }
+
+  .group:hover .page:nth-child(3),
+  .is-lifted .page:nth-child(3) {
+    transform: translateY(-0.35rem);
+  }
+
+  .page-line {
+    height: 0.5rem;
+    flex-shrink: 0;
+    border-radius: 0.15rem;
+    background: linear-gradient(var(--color-highlighter) 0 0) no-repeat 0 0 / 0 100% var(--color-line);
+  }
+
+  .page-line.is-reading {
+    animation: read-line 3s calc(var(--line) * 0.45s) ease-in-out infinite;
+  }
+
+  /* Placeholder lines while an answer is being written. */
+  .waiting-line {
+    height: 0.8rem;
+    border-radius: 0.3rem;
+    background: var(--color-line);
+    animation: pulse-line 1.4s ease-in-out infinite;
+  }
+
+  /* The highlighted words in the landing headline. */
+  .headline-mark {
+    position: relative;
+    isolation: isolate;
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .headline-mark::before {
+    content: '';
+    position: absolute;
+    inset: 0.2em -0.1em 0;
+    z-index: -1;
+    border-radius: 0.14em 0.3em 0.16em 0.26em;
+    background: var(--color-highlighter);
+    transform: skewX(-6deg) rotate(-0.6deg);
+    transform-origin: left;
+    animation: sweep 0.7s 0.35s ease-out backwards;
+  }
+
+  /* Markdown inside an answer. */
+  .answer {
+    max-width: 70ch;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    > * + * {
+      margin-top: 0.75em;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.25em;
+      font-weight: 600;
+    }
+
+    ul, ol {
+      padding-left: 1.5em;
+    }
+
+    ul {
+      list-style: disc;
+    }
+
+    ol {
+      list-style: decimal;
+    }
+
+    li + li {
+      margin-top: 0.25em;
+    }
+
+    a {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+
+    code {
+      font-size: 0.9em;
+      border-radius: 0.25rem;
+      background: var(--color-wash);
+      padding: 0.1em 0.3em;
+    }
+
+    pre {
+      overflow-x: auto;
+      border: 1px solid var(--color-line);
+      border-radius: 0.375rem;
+      background: var(--color-wash);
+      padding: 0.75rem 1rem;
+    }
+
+    blockquote {
+      border-left: 2px solid var(--color-line);
+      padding-left: 1rem;
+      color: var(--color-muted);
+    }
+  }
+}
+
+@keyframes draw-marker {
+  from {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: skewX(-6deg) rotate(-0.6deg) scaleX(0);
+  }
+}
+
+@keyframes read-line {
+  0% {
+    background-size: 0 100%;
+  }
+  18%,
+  70% {
+    background-size: 100% 100%;
+    opacity: 1;
+  }
+  85% {
+    background-size: 100% 100%;
+    opacity: 0.5;
+  }
+  100% {
+    background-size: 0 100%;
+  }
+}
+
+@keyframes pulse-line {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+@theme {
+  --animate-panel-left: slide-from-left 0.18s ease-out;
+  --animate-panel-right: slide-from-right 0.18s ease-out;
+}
